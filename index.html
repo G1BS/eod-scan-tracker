@@ -155,7 +155,7 @@
   .fetch-status.ok{color:var(--gain);}
   .fetch-status.err{color:var(--loss);}
   .spark-holder{margin-top:10px; background:var(--panel-raised); border-radius:8px; padding:6px 8px;}
-  .spark-holder .sparkline{width:100%; height:52px; display:block;}
+  .spark-holder .sparkline{width:100%; height:56px; display:block;}
   .spark-empty{font-size:11px; color:var(--dim); text-align:center; padding:14px 0;}
   #add-form .submit-row{display:flex; gap:10px; margin-top:16px;}
   #add-form .submit-row button{flex:1; padding:13px; border-radius:9px; font-size:14px; font-weight:700; border:none;}
@@ -491,54 +491,47 @@ async function loadSparkline(item){
     .eq("watchlist_id", item.id).order("price_date", { ascending:true });
   if (error) return;
 
-  const points = [{ date: item.added_at.slice(0,10), price: item.entry_price }, ...(hist||[])];
-  // de-dupe same-day entries, keep the later one
+  // de-dupe same-day entries, keep the later one; exclude the entry day itself
+  // since that price literally defines the reference line (nothing to plot there)
+  const entryDate = item.added_at.slice(0,10);
   const byDate = {};
-  points.forEach(p => byDate[p.date] = p.price);
-  const series = Object.keys(byDate).sort().map(d => byDate[d]);
+  (hist||[]).forEach(p => { if (p.price_date !== entryDate) byDate[p.price_date] = p.price; });
+  const dates = Object.keys(byDate).sort();
+  const series = dates.map(d => byDate[d]);
 
-  if (series.length < 2){ holder.innerHTML = `<div class="spark-empty">Chart fills in as daily prices come in.</div>`; return; }
+  if (series.length === 0){ holder.innerHTML = `<div class="spark-empty">Chart fills in as daily prices come in.</div>`; return; }
 
-  holder.innerHTML = renderSparklineSVG(series);
+  holder.innerHTML = renderSparklineSVG(series, item.entry_price);
 }
 
-function renderSparklineSVG(series){
-  const w = 280, h = 52, pad = 6;
-  const min = Math.min(...series), max = Math.max(...series);
+function renderSparklineSVG(series, entryPrice){
+  const w = 280, h = 60, pad = 8;
+  const allValues = [...series, entryPrice];
+  const min = Math.min(...allValues), max = Math.max(...allValues);
   const range = (max - min) || 1;
   const n = series.length;
-  const stepX = (w - pad*2) / (n - 1);
+  // Reserve a slot for the entry point at x=0, so day 1's close sits at the
+  // first step after it — keeps spacing consistent as more days accumulate.
+  const stepX = (w - pad*2) / n;
 
-  const xy = series.map((v, i) => ({
-    x: pad + i*stepX,
-    y: h - pad - ((v - min) / range) * (h - pad*2),
-  }));
+  const yFor = (v) => h - pad - ((v - min) / range) * (h - pad*2);
+  const entryY = yFor(entryPrice);
 
   const GREEN = "var(--gain)", RED = "var(--loss)";
 
-  // One colored segment per day-over-day move: green if that day closed
-  // higher than the previous day, red if lower. Flat days keep the
-  // previous segment's color so the line doesn't default to a fixed color.
-  let segments = "";
-  let lastColor = series[1] >= series[0] ? GREEN : RED;
-  for (let i = 1; i < n; i++){
-    const color = series[i] > series[i-1] ? GREEN : series[i] < series[i-1] ? RED : lastColor;
-    lastColor = color;
-    segments += `<line x1="${xy[i-1].x.toFixed(1)}" y1="${xy[i-1].y.toFixed(1)}"
-      x2="${xy[i].x.toFixed(1)}" y2="${xy[i].y.toFixed(1)}"
-      stroke="${color}" stroke-width="2" stroke-linecap="round"/>`;
-  }
+  const refLine = `<line x1="${pad}" y1="${entryY.toFixed(1)}" x2="${w-pad}" y2="${entryY.toFixed(1)}"
+    stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="3,3" opacity="0.85"/>`;
 
-  // A visible dot for every day's close, colored the same as the segment arriving into it
-  let dots = `<circle cx="${xy[0].x.toFixed(1)}" cy="${xy[0].y.toFixed(1)}" r="2" fill="var(--dim)"/>`;
-  let dotColor = series[1] >= series[0] ? GREEN : RED;
-  for (let i = 1; i < n; i++){
-    dotColor = series[i] > series[i-1] ? GREEN : series[i] < series[i-1] ? RED : dotColor;
-    const r = i === n-1 ? 3 : 2;
-    dots += `<circle cx="${xy[i].x.toFixed(1)}" cy="${xy[i].y.toFixed(1)}" r="${r}" fill="${dotColor}"/>`;
-  }
+  let dots = "";
+  series.forEach((v, i) => {
+    const x = pad + (i+1)*stepX;
+    const y = yFor(v);
+    const isLast = i === n-1;
+    const color = v >= entryPrice ? GREEN : RED;
+    dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isLast?3.5:2.5}" fill="${color}"/>`;
+  });
 
-  return `<svg viewBox="0 0 ${w} ${h}" class="sparkline">${segments}${dots}</svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" class="sparkline">${refLine}${dots}</svg>`;
 }
 
 
