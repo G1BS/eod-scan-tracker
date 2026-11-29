@@ -256,6 +256,30 @@
   @media(max-width:900px){#app{padding:0 18px}.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.summary-performers{grid-column:span 3;flex-direction:row;justify-content:space-around}.page-heading h1{font-size:25px}}
   @media(min-width:1280px){#watchlist-list{grid-template-columns:repeat(3,minmax(0,1fr));}}
   @media(max-width:640px){#app{padding:0 13px}header{padding:13px 0 10px}header .row1{margin-bottom:10px}#view-switch{gap:4px;padding-bottom:10px}#view-switch button{min-width:0;flex:1;padding:9px 8px;font-size:12px}.page-heading{align-items:flex-end;margin-bottom:10px}.page-heading h1{font-size:23px}.eyebrow{font-size:9px}#add-page{font-size:11px;padding:9px 10px}.page-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#wl-tabs{display:none!important}#page-picker-mobile{display:block;width:100%}#page-controls{margin:0}#page-controls button{padding:8px 9px}#page-summary{margin:10px 0 13px}.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.summary-tile,.summary-performers{padding:9px 8px}.summary-tile span{font-size:8px;letter-spacing:0}.summary-tile b{font-size:15px}.summary-performers{grid-column:span 3;flex-direction:row;justify-content:space-between}.summary-performers>span{font-size:9px}#watchlist-list{grid-template-columns:1fr;gap:10px}.card.wl-card{padding:14px}.stock-metrics{margin-top:13px;gap:6px}.stock-metrics>div{padding:9px 8px}.stock-metrics b{font-size:12px}.stock-levels{gap:8px 12px;font-size:10px}#fab-add{right:16px;bottom:17px;height:48px;padding:0 16px}#refresh{left:16px;bottom:17px;width:48px;height:48px}#add-form-overlay{align-items:flex-end;padding:0}#add-form{max-height:92vh;border-radius:18px 18px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));}}
+  /* Keep only navigation pinned; strategy controls and stocks scroll together. */
+  header{padding-top:11px;padding-bottom:8px;}
+  header .row1{margin-bottom:9px;}
+  #view-switch{padding-bottom:0;}
+  #page-area{padding-top:11px;}
+  .strategy-status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px;}
+  .strategy-context{font-size:10px;color:var(--dim);}
+  #wl-status-switch{margin:0;padding:3px;}
+  #wl-status-switch button{min-width:74px;padding:6px 10px;font:600 10px Inter,sans-serif;}
+  .page-heading{margin-bottom:8px;}
+  .page-heading h1{font-size:24px;}
+  .page-toolbar{min-height:36px;}
+  #page-insights{margin:8px 0 12px;border:1px solid rgba(120,155,176,.16);border-radius:10px;background:rgba(13,22,31,.7);}
+  #page-insights>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-size:11px;color:var(--text);}
+  #page-insights>summary::-webkit-details-marker{display:none;}
+  #page-insights>summary:after{content:"＋";color:var(--gain);font-size:14px;order:-1;}
+  #page-insights[open]>summary:after{content:"−";}
+  #page-insights>summary span:first-child{font-weight:600;}
+  #page-insights>summary span:last-child{margin-left:auto;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim);font-size:10px;}
+  #page-summary{padding:0 9px 9px;margin:0;}
+  .summary-grid{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(200px,1.4fr);gap:7px;}
+  .summary-tile,.summary-performers{padding:10px 11px;}
+  @media(max-width:900px){.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+  @media(max-width:640px){header{padding:10px 0 7px}header .row1{margin-bottom:7px}#view-switch{padding-bottom:0}#view-switch button{padding:8px 6px}.strategy-context{display:none}.strategy-status-row{margin-bottom:7px}.page-heading{margin-bottom:7px}.page-heading h1{font-size:21px}.page-toolbar{min-height:0}#page-insights{margin:7px 0 10px}#page-insights>summary{padding:8px 9px;gap:7px}#page-insights>summary span:first-child{font-size:10px}#page-insights>summary span:last-child{font-size:9px}.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.summary-tile,.summary-performers{padding:8px 7px}.summary-tile span{font-size:8px}.summary-tile b{font-size:14px}#page-summary{padding:0 7px 7px}}
 </style>
 </head>
 <body>
@@ -283,15 +307,18 @@
         <button id="view-watchlist">Strategies</button>
       </div>
       <div id="tabs"></div>
-      <div id="wl-status-switch" style="display:none;">
-        <button id="wl-status-active" class="active">ACTIVE</button>
-        <button id="wl-status-archived">ARCHIVED</button>
-      </div>
     </header>
       <div id="page-area" style="display:none;">
+        <div class="strategy-status-row">
+          <div id="wl-status-switch" style="display:none;">
+            <button id="wl-status-active" class="active">Active</button>
+            <button id="wl-status-archived">Archived</button>
+          </div>
+          <span class="strategy-context">Stocks in this strategy update automatically</span>
+        </div>
         <div class="page-heading"><div><span class="eyebrow">YOUR WORKSPACE</span><h1 id="page-heading-title">Strategies</h1></div><button id="add-page">＋ New strategy</button></div>
         <div class="page-toolbar"><div id="wl-tabs"></div><select id="page-picker-mobile" aria-label="Choose strategy page"></select><div id="page-controls"><button id="rename-page">Rename</button><button id="delete-page">Delete</button></div></div>
-        <div id="page-summary"></div>
+        <details id="page-insights"><summary><span>Performance snapshot</span><span id="insights-teaser">Loading summary…</span></summary><div id="page-summary"></div></details>
       </div>
     <div id="overview"></div>
     <div id="list"></div>
@@ -661,6 +688,7 @@ function renderPageSummary(visibleRows, pageName){
   const avg = returns.length ? returns.reduce((sum,v)=>sum+v,0)/returns.length : 0;
   const ranked = selected.filter(r=>r.pct_change!==null && r.pct_change!==undefined).sort((a,b)=>Number(b.pct_change)-Number(a.pct_change));
   const best = ranked[0], worst = ranked[ranked.length-1];
+  $("insights-teaser").textContent = `${selected.length} stocks · ${targets} targets · ${stops} stops · ${avg>=0?'+':''}${avg.toFixed(1)}% avg`;
   $("page-summary").innerHTML = `<div class="summary-grid">
     <div class="summary-tile"><span>Total stocks</span><b>${selected.length}</b></div>
     <div class="summary-tile"><span>Active stocks</span><b>${active.length}</b></div>
