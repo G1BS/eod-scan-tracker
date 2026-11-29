@@ -211,6 +211,7 @@
   #page-controls{display:flex;gap:6px;flex:0 0 auto;}
   #page-controls button{padding:7px 10px;font-size:11px;color:var(--dim);}
   #page-controls button:hover{color:var(--text);border-color:#496176;}
+  #page-picker-mobile{display:none;min-width:0;padding:10px 12px;border:1px solid var(--hairline);border-radius:10px;background:var(--panel);color:var(--text);font:600 13px Inter,sans-serif;}
   #page-summary{margin:16px 0 18px;}
   .summary-grid{display:grid;grid-template-columns:repeat(6,minmax(85px,1fr)) minmax(220px,1.6fr);gap:9px;}
   .summary-tile,.summary-performers{background:linear-gradient(145deg,rgba(19,31,43,.95),rgba(13,22,31,.95));border:1px solid rgba(112,146,166,.18);border-radius:12px;padding:13px 15px;min-width:0;}
@@ -253,7 +254,8 @@
   .stat-card,.dash-section{background:linear-gradient(145deg,rgba(18,29,40,.98),rgba(13,21,30,.98));border-color:rgba(120,155,176,.18);border-radius:15px;}
   #list{padding:18px 0 100px;}
   @media(max-width:900px){#app{padding:0 18px}.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.summary-performers{grid-column:span 3;flex-direction:row;justify-content:space-around}.page-heading h1{font-size:25px}}
-  @media(max-width:640px){#app{padding:0 13px}header{padding:13px 0 10px}header .row1{margin-bottom:10px}#view-switch{gap:4px;padding-bottom:10px}#view-switch button{min-width:0;flex:1;padding:9px 8px;font-size:12px}.page-heading{align-items:flex-end;margin-bottom:12px}.page-heading h1{font-size:23px}.eyebrow{font-size:9px}#add-page{font-size:11px;padding:9px 10px}.page-toolbar{display:block}#wl-tabs{padding-bottom:4px}#page-controls{margin-top:7px}#page-summary{margin:10px 0 13px}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.summary-tile,.summary-performers{padding:10px 11px}.summary-tile b{font-size:17px}.summary-performers{grid-column:span 2;flex-direction:row;justify-content:space-between}.summary-performers>span{font-size:9px}#watchlist-list{grid-template-columns:1fr;gap:10px}.card.wl-card{padding:14px}.stock-metrics{margin-top:13px;gap:6px}.stock-metrics>div{padding:9px 8px}.stock-metrics b{font-size:12px}.stock-levels{gap:8px 12px;font-size:10px}#fab-add{right:16px;bottom:17px;height:48px;padding:0 16px}#refresh{left:16px;bottom:17px;width:48px;height:48px}#add-form-overlay{align-items:flex-end;padding:0}#add-form{max-height:92vh;border-radius:18px 18px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));}}
+  @media(min-width:1280px){#watchlist-list{grid-template-columns:repeat(3,minmax(0,1fr));}}
+  @media(max-width:640px){#app{padding:0 13px}header{padding:13px 0 10px}header .row1{margin-bottom:10px}#view-switch{gap:4px;padding-bottom:10px}#view-switch button{min-width:0;flex:1;padding:9px 8px;font-size:12px}.page-heading{align-items:flex-end;margin-bottom:10px}.page-heading h1{font-size:23px}.eyebrow{font-size:9px}#add-page{font-size:11px;padding:9px 10px}.page-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#wl-tabs{display:none!important}#page-picker-mobile{display:block;width:100%}#page-controls{margin:0}#page-controls button{padding:8px 9px}#page-summary{margin:10px 0 13px}.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.summary-tile,.summary-performers{padding:9px 8px}.summary-tile span{font-size:8px;letter-spacing:0}.summary-tile b{font-size:15px}.summary-performers{grid-column:span 3;flex-direction:row;justify-content:space-between}.summary-performers>span{font-size:9px}#watchlist-list{grid-template-columns:1fr;gap:10px}.card.wl-card{padding:14px}.stock-metrics{margin-top:13px;gap:6px}.stock-metrics>div{padding:9px 8px}.stock-metrics b{font-size:12px}.stock-levels{gap:8px 12px;font-size:10px}#fab-add{right:16px;bottom:17px;height:48px;padding:0 16px}#refresh{left:16px;bottom:17px;width:48px;height:48px}#add-form-overlay{align-items:flex-end;padding:0}#add-form{max-height:92vh;border-radius:18px 18px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));}}
 </style>
 </head>
 <body>
@@ -285,12 +287,12 @@
         <button id="wl-status-active" class="active">ACTIVE</button>
         <button id="wl-status-archived">ARCHIVED</button>
       </div>
+    </header>
       <div id="page-area" style="display:none;">
         <div class="page-heading"><div><span class="eyebrow">YOUR WORKSPACE</span><h1 id="page-heading-title">Strategies</h1></div><button id="add-page">＋ New strategy</button></div>
-        <div class="page-toolbar"><div id="wl-tabs"></div><div id="page-controls"><button id="rename-page">Rename</button><button id="delete-page">Delete</button></div></div>
+        <div class="page-toolbar"><div id="wl-tabs"></div><select id="page-picker-mobile" aria-label="Choose strategy page"></select><div id="page-controls"><button id="rename-page">Rename</button><button id="delete-page">Delete</button></div></div>
         <div id="page-summary"></div>
       </div>
-    </header>
     <div id="overview"></div>
     <div id="list"></div>
     <div id="watchlist-list" style="display:none; padding:14px 16px 90px 16px; overflow-y:auto; flex:1;"></div>
@@ -590,6 +592,16 @@ async function loadWatchlist(){
     btn.onclick = () => { wlFilter = name; loadWatchlist(); };
     tabs.appendChild(btn);
   });
+  const mobilePicker = $("page-picker-mobile");
+  mobilePicker.innerHTML = "";
+  sources.forEach(name => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name === "All" ? "All strategies" : name;
+    option.selected = name === wlFilter;
+    mobilePicker.appendChild(option);
+  });
+  mobilePicker.onchange = () => { wlFilter = mobilePicker.value; loadWatchlist(); };
   const showingAll = wlFilter === "All";
   $("page-controls").style.display = showingAll ? "none" : "flex";
   $("page-heading-title").textContent = showingAll ? "All strategies" : wlFilter;
