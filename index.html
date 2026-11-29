@@ -114,7 +114,7 @@
   .badge{font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; padding:3px 8px;
     border-radius:5px; letter-spacing:0.3px; white-space:nowrap;}
   .badge.as-expected, .badge.target-hit{background:rgba(31,206,122,0.14); color:var(--gain);}
-  .badge.against-expectation{background:rgba(240,69,92,0.14); color:var(--loss);}
+  .badge.against-expectation,.badge.stop-loss-hit{background:rgba(240,69,92,0.14); color:var(--loss);}
   .badge.reversed{background:rgba(232,179,48,0.14); color:var(--gold);}
   .badge.flat{background:rgba(124,132,148,0.14); color:var(--dim);}
 
@@ -177,6 +177,83 @@
   .positive{color:var(--gain)} .negative{color:var(--loss)}
   .wl-extra{font:11px 'JetBrains Mono',monospace;color:var(--dim);margin-top:7px;display:flex;gap:14px;flex-wrap:wrap;}
   @media(max-width:700px){.dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.stat-value{font-size:19px} header{padding-left:12px;padding-right:12px} #overview{padding-left:12px;padding-right:12px}}
+
+  /* ---- Polished strategy workspace ---- */
+  :root{--void:#080d14;--panel:#101923;--panel-raised:#15212d;--hairline:#263747;--text:#edf4f7;--dim:#8ea2b2;--gain:#44dfa0;--loss:#ff7180;--gold:#70e1c0;--accent-blue:#78baff;}
+  body{background:radial-gradient(ellipse at 12% -12%,rgba(56,117,135,.20),transparent 38%),radial-gradient(ellipse at 95% 0%,rgba(37,87,138,.14),transparent 32%),var(--void);background-attachment:fixed;overscroll-behavior-y:auto;}
+  #app{max-width:1480px;padding:0 28px;}
+  #main{min-height:100vh;}
+  header{position:sticky;top:0;padding:18px 0 14px;background:rgba(8,13,20,.91);backdrop-filter:blur(18px);border-bottom:1px solid rgba(118,155,177,.16);}
+  header .row1{align-items:center;margin-bottom:15px;}
+  header .title{font-size:19px;letter-spacing:-.4px;display:flex;align-items:center;gap:10px;}
+  header .title:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--gain);box-shadow:0 0 18px rgba(68,223,160,.7);}
+  #signout{position:static;font-size:11px;padding:8px 12px;border:1px solid var(--hairline);border-radius:9px;background:var(--panel);}
+  #view-switch{justify-content:flex-start;gap:8px;margin:0;padding:0 0 14px;}
+  #view-switch button{flex:0 0 auto;min-width:112px;padding:10px 16px;border-radius:10px;background:transparent;color:var(--dim);border-color:transparent;text-transform:none;}
+  #view-switch button.active{background:rgba(112,225,192,.12);color:var(--gain);border-color:rgba(112,225,192,.24);}
+  #tabs{padding:4px 0 0;}
+  .tab{border-radius:9px;background:var(--panel);}
+  #wl-status-switch{width:max-content;max-width:100%;padding:4px;background:#0c141d;border:1px solid var(--hairline);border-radius:11px;margin:14px 0 0;}
+  #wl-status-switch button{flex:0 0 auto;min-width:94px;padding:8px 12px;border-radius:8px;background:transparent;border:0;text-transform:none;}
+  #wl-status-switch button.active{background:var(--panel-raised);color:var(--text);border:1px solid var(--hairline);}
+  #page-area{padding-top:22px;}
+  .page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px;}
+  .eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:700;color:var(--gain);}
+  .page-heading h1{font-size:28px;letter-spacing:-1px;margin:5px 0 0;font-weight:700;}
+  #add-page,.page-toolbar button{font:600 12px Inter,sans-serif;background:var(--panel);border:1px solid var(--hairline);color:var(--text);padding:9px 12px;border-radius:9px;cursor:pointer;}
+  #add-page{background:linear-gradient(135deg,#73e4c2,#82c9ff);border:0;color:#07131a;font-weight:700;padding:10px 15px;box-shadow:0 6px 18px rgba(63,185,163,.18);}
+  .page-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;}
+  #wl-tabs{display:flex;align-items:center;gap:7px;overflow-x:auto;scrollbar-width:none;}
+  #wl-tabs::-webkit-scrollbar{display:none;}
+  .page-tab{flex:0 0 auto;padding:8px 13px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--dim);font:600 12px Inter,sans-serif;white-space:nowrap;cursor:pointer;}
+  .page-tab:hover{background:rgba(255,255,255,.04);color:var(--text);}
+  .page-tab.active{background:var(--panel-raised);border-color:var(--hairline);color:var(--text);}
+  #page-controls{display:flex;gap:6px;flex:0 0 auto;}
+  #page-controls button{padding:7px 10px;font-size:11px;color:var(--dim);}
+  #page-controls button:hover{color:var(--text);border-color:#496176;}
+  #page-summary{margin:16px 0 18px;}
+  .summary-grid{display:grid;grid-template-columns:repeat(6,minmax(85px,1fr)) minmax(220px,1.6fr);gap:9px;}
+  .summary-tile,.summary-performers{background:linear-gradient(145deg,rgba(19,31,43,.95),rgba(13,22,31,.95));border:1px solid rgba(112,146,166,.18);border-radius:12px;padding:13px 15px;min-width:0;}
+  .summary-tile{display:flex;flex-direction:column;gap:8px;}
+  .summary-tile span,.summary-performers>span{font-size:10px;color:var(--dim);letter-spacing:.35px;}
+  .summary-tile b{font:600 20px 'JetBrains Mono',monospace;white-space:nowrap;}
+  .summary-performers{display:flex;flex-direction:column;justify-content:center;gap:10px;}
+  .summary-performers b{font:600 12px 'JetBrains Mono',monospace;color:var(--text);margin-left:5px;}
+  .summary-performers em{font-style:normal;margin-left:4px;font:500 11px 'JetBrains Mono',monospace;}
+  #watchlist-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 0 100px!important;overflow:visible!important;}
+  .empty{grid-column:1/-1;background:rgba(17,26,36,.75);border:1px dashed #2c4051;border-radius:16px;padding:42px 22px;margin:4px 0 0;color:var(--dim);}
+  .card.wl-card{margin:0;background:linear-gradient(145deg,rgba(18,29,40,.98),rgba(13,21,30,.98));border:1px solid rgba(120,155,176,.18);border-radius:15px;padding:17px;box-shadow:0 8px 24px rgba(0,0,0,.14);transition:transform .16s,border-color .16s,box-shadow .16s;}
+  .card.wl-card:hover{transform:translateY(-2px);border-color:rgba(112,225,192,.35);box-shadow:0 12px 30px rgba(0,0,0,.25);}
+  .stock-identity{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+  .wl-card .ticker{font:700 18px Inter,sans-serif;letter-spacing:-.3px;}
+  .wl-card .dir{margin:0;font-size:10px;padding:4px 7px;border-radius:20px;background:rgba(120,186,255,.10);color:var(--accent-blue);}
+  .badge{border-radius:999px;padding:5px 9px;font-size:9px;letter-spacing:.55px;}
+  .stock-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:17px;}
+  .stock-metrics>div{display:flex;flex-direction:column;gap:6px;padding:10px 11px;background:rgba(5,12,19,.42);border:1px solid rgba(120,155,176,.1);border-radius:10px;min-width:0;}
+  .stock-metrics span{font-size:9px;letter-spacing:.8px;color:var(--dim);}
+  .stock-metrics b{font:600 14px 'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;}
+  .stock-levels{display:flex;gap:8px 17px;align-items:center;flex-wrap:wrap;margin-top:13px;color:var(--dim);font-size:11px;}
+  .stock-levels b{color:var(--text);font:500 11px 'JetBrains Mono',monospace;margin-left:4px;}
+  .stock-levels .positive{color:var(--gain);}
+  .stock-date{font-size:10px;color:#6f8494;margin-top:10px;}
+  .spark-holder{margin-top:12px;background:rgba(5,11,17,.45);border:1px solid rgba(120,155,176,.08);border-radius:11px;padding:9px 12px;}
+  .spark-holder .sparkline{height:64px;}
+  .wl-actions{gap:7px;margin-top:12px;}
+  .wl-actions button{font:500 11px Inter,sans-serif;padding:7px 10px;border-radius:8px;}
+  #fab-add{position:fixed;right:max(26px,calc((100vw - 1480px)/2 + 28px));bottom:24px;width:auto;height:50px;padding:0 18px;display:flex;align-items:center;gap:8px;border-radius:999px;background:linear-gradient(135deg,#74e3c2,#85caff);color:#07131a;font:700 13px Inter,sans-serif;box-shadow:0 10px 26px rgba(39,174,153,.25);z-index:15;}
+  #fab-add span{font-size:21px;font-weight:400;line-height:1;}
+  #refresh{left:max(26px,calc((100vw - 1480px)/2 + 28px));bottom:24px;background:var(--panel-raised);color:var(--text);border:1px solid var(--hairline);box-shadow:none;}
+  #add-form-overlay{align-items:center;padding:20px;background:rgba(3,8,13,.72);backdrop-filter:blur(8px);}
+  #add-form{max-width:560px;border:1px solid #2b4051;border-radius:18px;padding:22px;background:#111c27;box-shadow:0 24px 80px rgba(0,0,0,.55);max-height:calc(100vh - 40px);overflow:auto;}
+  #add-form h3{font-size:20px;letter-spacing:-.4px;}
+  #add-form input,#add-form textarea{border-radius:10px;}
+  #save-add{background:linear-gradient(135deg,#74e3c2,#85caff);}
+  #overview{padding:22px 0 100px;}
+  .dash-grid{gap:12px;}
+  .stat-card,.dash-section{background:linear-gradient(145deg,rgba(18,29,40,.98),rgba(13,21,30,.98));border-color:rgba(120,155,176,.18);border-radius:15px;}
+  #list{padding:18px 0 100px;}
+  @media(max-width:900px){#app{padding:0 18px}.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.summary-performers{grid-column:span 3;flex-direction:row;justify-content:space-around}.page-heading h1{font-size:25px}}
+  @media(max-width:640px){#app{padding:0 13px}header{padding:13px 0 10px}header .row1{margin-bottom:10px}#view-switch{gap:4px;padding-bottom:10px}#view-switch button{min-width:0;flex:1;padding:9px 8px;font-size:12px}.page-heading{align-items:flex-end;margin-bottom:12px}.page-heading h1{font-size:23px}.eyebrow{font-size:9px}#add-page{font-size:11px;padding:9px 10px}.page-toolbar{display:block}#wl-tabs{padding-bottom:4px}#page-controls{margin-top:7px}#page-summary{margin:10px 0 13px}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.summary-tile,.summary-performers{padding:10px 11px}.summary-tile b{font-size:17px}.summary-performers{grid-column:span 2;flex-direction:row;justify-content:space-between}.summary-performers>span{font-size:9px}#watchlist-list{grid-template-columns:1fr;gap:10px}.card.wl-card{padding:14px}.stock-metrics{margin-top:13px;gap:6px}.stock-metrics>div{padding:9px 8px}.stock-metrics b{font-size:12px}.stock-levels{gap:8px 12px;font-size:10px}#fab-add{right:16px;bottom:17px;height:48px;padding:0 16px}#refresh{left:16px;bottom:17px;width:48px;height:48px}#add-form-overlay{align-items:flex-end;padding:0}#add-form{max-height:92vh;border-radius:18px 18px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom));}}
 </style>
 </head>
 <body>
@@ -199,28 +276,31 @@
         <input type="date" id="datepick" class="mono">
       </div>
       <div id="view-switch">
-        <button id="view-dashboard">OVERVIEW</button>
-        <button id="view-scans" class="active">SCANS</button>
-        <button id="view-watchlist">WATCHLIST</button>
+        <button id="view-dashboard">Overview</button>
+        <button id="view-scans" class="active">Scans</button>
+        <button id="view-watchlist">Strategies</button>
       </div>
       <div id="tabs"></div>
       <div id="wl-status-switch" style="display:none;">
         <button id="wl-status-active" class="active">ACTIVE</button>
         <button id="wl-status-archived">ARCHIVED</button>
       </div>
-      <div id="wl-tabs" style="display:none;"></div>
-      <div id="page-controls" style="display:none;justify-content:flex-end;margin-bottom:10px;"><button id="add-page">＋ New page</button></div>
+      <div id="page-area" style="display:none;">
+        <div class="page-heading"><div><span class="eyebrow">YOUR WORKSPACE</span><h1 id="page-heading-title">Strategies</h1></div><button id="add-page">＋ New strategy</button></div>
+        <div class="page-toolbar"><div id="wl-tabs"></div><div id="page-controls"><button id="rename-page">Rename</button><button id="delete-page">Delete</button></div></div>
+        <div id="page-summary"></div>
+      </div>
     </header>
     <div id="overview"></div>
     <div id="list"></div>
     <div id="watchlist-list" style="display:none; padding:14px 16px 90px 16px; overflow-y:auto; flex:1;"></div>
     <button id="refresh">⟳</button>
-    <button id="fab-add" style="display:none;">+</button>
+    <button id="fab-add" style="display:none;"><span>＋</span> Add stock</button>
   </div>
 
   <div id="add-form-overlay">
     <div id="add-form">
-      <h3>Add to watchlist</h3>
+      <h3>Add stock</h3>
       <label>Ticker</label>
       <input id="wl-ticker" type="text" placeholder="e.g. RELIANCE" autocapitalize="characters">
       <div class="form-row">
@@ -236,7 +316,6 @@
       </div>
       <div class="form-row">
         <div><label>Stop-loss (optional)</label><input id="wl-stop" type="number" step="0.05" placeholder="2850"></div>
-        <div><label>Page</label><input id="wl-page" type="text" placeholder="e.g. Momentum"></div>
       </div>
       <label>Direction</label>
       <div class="dir-toggle">
@@ -434,10 +513,10 @@ function setView(view){
   $("tabs").style.display = view==="scans" ? "flex" : "none";
   $("datepick").style.display = view==="scans" ? "block" : "none";
   $("list").style.display = view==="scans" ? "block" : "none";
-  $("watchlist-list").style.display = view==="watchlist" ? "block" : "none";
+  $("watchlist-list").style.display = view==="watchlist" ? "grid" : "none";
   $("wl-status-switch").style.display = view==="watchlist" ? "flex" : "none";
   $("wl-tabs").style.display = view==="watchlist" ? "flex" : "none";
-  $("page-controls").style.display = view==="watchlist" ? "flex" : "none";
+  $("page-area").style.display = view==="watchlist" ? "block" : "none";
   $("overview").style.display = dashboard ? "block" : "none";
   $("fab-add").style.display = view==="watchlist" ? "block" : "none";
   $("refresh").style.display = dashboard ? "none" : "block";
@@ -455,6 +534,8 @@ $("add-page").onclick = async () => {
   if (error) { alert("Couldn't create page: " + error.message); return; }
   wlFilter = cleaned; loadWatchlist();
 };
+$("rename-page").onclick = () => { if (wlFilter !== "All") renamePage(wlFilter); };
+$("delete-page").onclick = () => { if (wlFilter !== "All") deletePage(wlFilter); };
 async function renamePage(oldName){
   const next = prompt("Rename page:", oldName);
   if (!next || !next.trim() || next.trim() === oldName) return;
@@ -500,23 +581,21 @@ async function loadWatchlist(){
   pageNames = [...new Set([...pageRows.map(p=>p.name), ...wlCache.map(r => r.page_name || r.source_strategy || "My Watchlist")])].sort();
   if (!pageNames.length) pageNames = ["My Watchlist"];
   const sources = ["All", ...pageNames];
-  $("wl-tabs").innerHTML = sources.map(s => `
-    <button class="tab ${s===wlFilter?'active':''}" data-s="${s}">${s}</button>`).join("");
-  $("wl-tabs").querySelectorAll(".tab").forEach(btn => {
-    btn.onclick = () => { wlFilter = btn.dataset.s; loadWatchlist(); };
+  const tabs = $("wl-tabs"); tabs.innerHTML = "";
+  sources.forEach(name => {
+    const btn = document.createElement("button");
+    btn.className = `page-tab ${name===wlFilter?'active':''}`;
+    btn.dataset.s = name;
+    btn.textContent = name;
+    btn.onclick = () => { wlFilter = name; loadWatchlist(); };
+    tabs.appendChild(btn);
   });
-  $("wl-tabs").querySelectorAll(".tab").forEach(btn => {
-    if (btn.dataset.s === "All") return;
-    const name = btn.dataset.s;
-    const controls = document.createElement("span");
-    controls.className = "page-actions";
-    controls.innerHTML = `<button data-page-rename="${encodeURIComponent(name)}">Rename</button><button data-page-delete="${encodeURIComponent(name)}">Delete</button>`;
-    btn.appendChild(controls);
-  });
-  $("wl-tabs").querySelectorAll("[data-page-rename]").forEach(b=>b.onclick=e=>{e.stopPropagation();renamePage(decodeURIComponent(b.dataset.pageRename));});
-  $("wl-tabs").querySelectorAll("[data-page-delete]").forEach(b=>b.onclick=e=>{e.stopPropagation();deletePage(decodeURIComponent(b.dataset.pageDelete));});
+  const showingAll = wlFilter === "All";
+  $("page-controls").style.display = showingAll ? "none" : "flex";
+  $("page-heading-title").textContent = showingAll ? "All strategies" : wlFilter;
 
   const rows = (wlFilter==="All" ? wlCache : wlCache.filter(r => (r.page_name || r.source_strategy || "My Watchlist")===wlFilter)).filter(r=>r.status===wlStatus);
+  renderPageSummary(rows, wlFilter);
 
   if (rows.length===0){
     const msg = wlStatus==="active"
@@ -558,6 +637,27 @@ async function loadWatchlist(){
   });
 
   rows.forEach(item => loadSparkline(item));
+}
+
+function renderPageSummary(visibleRows, pageName){
+  const selected = pageName === "All" ? wlCache : wlCache.filter(r=>(r.page_name||r.source_strategy||"My Watchlist")===pageName);
+  const active = selected.filter(r=>r.status === "active");
+  const targets = selected.filter(r=>r.computed_status === "Target Hit").length;
+  const stops = selected.filter(r=>r.computed_status === "Stop Loss Hit").length;
+  const decided = targets + stops;
+  const returns = selected.map(r=>r.pct_change).filter(v=>v!==null && v!==undefined && Number.isFinite(Number(v))).map(Number);
+  const avg = returns.length ? returns.reduce((sum,v)=>sum+v,0)/returns.length : 0;
+  const ranked = selected.filter(r=>r.pct_change!==null && r.pct_change!==undefined).sort((a,b)=>Number(b.pct_change)-Number(a.pct_change));
+  const best = ranked[0], worst = ranked[ranked.length-1];
+  $("page-summary").innerHTML = `<div class="summary-grid">
+    <div class="summary-tile"><span>Total stocks</span><b>${selected.length}</b></div>
+    <div class="summary-tile"><span>Active stocks</span><b>${active.length}</b></div>
+    <div class="summary-tile"><span>Target hits</span><b class="positive">${targets}</b></div>
+    <div class="summary-tile"><span>Stop hits</span><b class="negative">${stops}</b></div>
+    <div class="summary-tile"><span>Win ratio</span><b>${decided ? (targets/decided*100).toFixed(0) : "—"}${decided ? "%" : ""}</b></div>
+    <div class="summary-tile"><span>Avg. return</span><b class="${avg>=0?'positive':'negative'}">${avg>=0?'+':''}${avg.toFixed(2)}%</b></div>
+    <div class="summary-performers"><span>Best <b>${best?.ticker||"—"}</b>${best ? ` <em class="positive">+${Number(best.pct_change).toFixed(2)}%</em>` : ""}</span><span>Worst <b>${worst?.ticker||"—"}</b>${worst ? ` <em class="negative">${Number(worst.pct_change).toFixed(2)}%</em>` : ""}</span></div>
+  </div>`;
 }
 
 function watchlistStats(rows){
@@ -652,7 +752,7 @@ function renderSparklineSVG(series, entryPrice){
 
 function badgeClass(status){
   return {
-    "As Expected":"as-expected", "Target Hit":"target-hit",
+    "As Expected":"as-expected", "Target Hit":"target-hit", "Stop Loss Hit":"stop-loss-hit",
     "Against Expectation":"against-expectation", "Reversed":"reversed", "Flat":"flat"
   }[status] || "flat";
 }
@@ -662,29 +762,24 @@ function renderWatchlistCard(item, status){
   const pct = item.pct_change;
   const pctStr = pct!=null ? `${pct>0?'+':''}${pct.toFixed(2)}%` : "—";
   const cardStatus = item.computed_status || "Flat";
-  const source = item.page_name || item.source_strategy || "My Watchlist";
   const daysTracked = Math.max(0, Math.floor((Date.now() - new Date(item.added_at).getTime()) / 86400000));
   const favorablePeak = Number(item.peak_favorable_pct || 0);
-  const pageItems = wlCache.filter(r=>(r.page_name||r.source_strategy||"My Watchlist")===source);
-  const pageRank = pageItems.filter(r=>Number.isFinite(Number(r.pct_change))).sort((a,b)=>Number(b.pct_change)-Number(a.pct_change));
   const actionBtn = status==="active"
     ? `<button class="wl-close" data-id="${item.id}">Archive</button>`
     : `<button class="wl-restore" data-id="${item.id}">Restore</button>`;
   return `
     <div class="card wl-card">
       <div class="top">
-        <div><span class="ticker">${item.ticker}</span><span class="dir">${item.direction==='bullish'?'▲':'▼'} ${item.direction} · ${source}</span></div>
+        <div class="stock-identity"><span class="ticker">${item.ticker}</span><span class="dir">${item.direction==='bullish'?'▲':'▼'} ${item.direction}</span></div>
         <span class="badge ${badgeClass(cardStatus)}">${cardStatus.toUpperCase()}</span>
       </div>
-      <div class="wl-meta">
-        <span>ENTRY <b>${item.entry_price}</b> · ${addedDate}</span>
-        <span>NOW <b>${item.latest_price ?? '—'}</b></span>
-        <span>${pctStr}</span>
+      <div class="stock-metrics">
+        <div><span>ENTRY</span><b>${item.entry_price}</b></div>
+        <div><span>LAST CLOSE</span><b>${item.latest_price ?? '—'}</b></div>
+        <div><span>RETURN</span><b class="${pct>=0?'positive':'negative'}">${pctStr}</b></div>
       </div>
-      <div class="wl-extra"><span>SYMBOL ${item.ticker}</span><span>PAGE ${source}</span><span>LAST CLOSE ${item.latest_price_date || '—'}</span></div>
-      ${item.target ? `<div class="wl-meta"><span>TARGET <b>${item.target}</b></span></div>` : ""}
-      <div class="wl-extra"><span>STOP ${item.stop_loss ?? '—'}</span><span>BEST ${favorablePeak.toFixed(2)}%</span><span>${daysTracked} DAYS</span><span>STATUS ${cardStatus}</span></div>
-      <div class="wl-extra"><span>PAGE TOTAL ${pageItems.length}</span><span>PAGE TARGETS ${pageItems.filter(r=>r.computed_status==='Target Hit').length}</span><span>PAGE STOPS ${pageItems.filter(r=>r.computed_status==='Stop Loss Hit').length}</span><span>BEST ${pageRank[0]?.ticker||'—'}</span><span>WORST ${pageRank.at(-1)?.ticker||'—'}</span></div>
+      <div class="stock-levels"><span>Target <b>${item.target ?? '—'}</b></span><span>Stop <b>${item.stop_loss ?? '—'}</b></span><span>Best <b class="positive">+${favorablePeak.toFixed(2)}%</b></span><span>${daysTracked} days</span></div>
+      <div class="stock-date">Updated ${item.latest_price_date || addedDate}</div>
       ${item.reason ? `<div class="wl-reason">${item.reason}</div>` : ""}
       <div class="spark-holder" id="spark-${item.id}"><div class="spark-empty">Loading chart...</div></div>
       <div class="wl-actions">
@@ -706,7 +801,7 @@ function resetForm(){
   $("fetch-status").textContent = ""; $("fetch-status").className = "fetch-status";
   selectedDir = "bullish";
   $("dir-bullish").classList.add("selected"); $("dir-bearish").classList.remove("selected");
-  document.querySelector("#add-form h3").textContent = "Add to watchlist";
+  document.querySelector("#add-form h3").textContent = "Add stock";
   $("save-add").textContent = "Save";
 }
 
@@ -733,7 +828,6 @@ function openEditForm(id){
   if (!item) return;
   editingId = id;
   $("wl-ticker").value = item.ticker;
-  $("wl-page").value = item.page_name || item.source_strategy || "My Watchlist";
   $("wl-ticker").disabled = true; // ticker isn't editable once created, avoids orphaning price history
   $("wl-entry").value = item.entry_price;
   $("wl-target").value = item.target ?? "";
@@ -758,7 +852,6 @@ $("save-add").onclick = async () => {
   const target = $("wl-target").value ? parseFloat($("wl-target").value) : null;
   const stop = $("wl-stop").value ? parseFloat($("wl-stop").value) : null;
   const reason = $("wl-reason").value.trim();
-  const pageName = $("wl-page").value.trim() || "My Watchlist";
   if (!ticker || !entry){ alert("Ticker and entry price are required."); return; }
 
   let error;
@@ -769,12 +862,13 @@ $("save-add").onclick = async () => {
     const sign = selectedDir === "bullish" ? 1 : -1;
     const pctChange = (latest - entry) / entry * 100;
     ({ error } = await sb.from("watchlist_items").update({
-      entry_price: entry, direction: selectedDir, target, stop_loss: stop, page_name: pageName, reason,
+      entry_price: entry, direction: selectedDir, target, stop_loss: stop, reason,
       pct_change: Math.round(pctChange * 100) / 100,
     }).eq("id", editingId));
   } else {
     ({ error } = await sb.from("watchlist_items").insert({
-      ticker, entry_price: entry, direction: selectedDir, target, stop_loss: stop, page_name: pageName, reason,
+      ticker, entry_price: entry, direction: selectedDir, target, stop_loss: stop,
+      page_name: wlFilter === "All" ? "My Watchlist" : wlFilter, reason,
       latest_price: entry, latest_price_date: new Date().toISOString().slice(0,10),
       pct_change: 0, peak_favorable_pct: 0, computed_status: "Flat"
     }));

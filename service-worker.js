@@ -1,4 +1,4 @@
-const CACHE = "scan-log-v9";
+const CACHE = "scan-log-v10";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
