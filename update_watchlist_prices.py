@@ -95,6 +95,21 @@ def classify(entry_price, direction, latest_price, target, prior_peak_favorable)
     return pct_change, peak_favorable, status
 
 
+def check_exit(entry_price, direction, latest_price, target, stop_loss):
+    """Return an automatic target/stop outcome when the daily close crosses a level."""
+    if direction == "bearish":
+        if stop_loss is not None and latest_price >= stop_loss:
+            return "Stop Loss Hit"
+        if target is not None and latest_price <= target:
+            return "Target Hit"
+    else:
+        if stop_loss is not None and latest_price <= stop_loss:
+            return "Stop Loss Hit"
+        if target is not None and latest_price >= target:
+            return "Target Hit"
+    return None
+
+
 def main():
     base_url = os.environ["SUPABASE_URL"].rstrip("/")
     service_key = os.environ["SUPABASE_SERVICE_KEY"]
@@ -119,16 +134,21 @@ def main():
                 target=item.get("target"),
                 prior_peak_favorable=item.get("peak_favorable_pct"),
             )
+            exit_status = check_exit(
+                item["entry_price"], item.get("direction", "bullish"), price,
+                item.get("target"), item.get("stop_loss"),
+            )
 
             # 1. Record daily price history (upsert on unique watchlist_id+date)
-            requests.post(
+            history_resp = requests.post(
                 f"{base_url}/rest/v1/watchlist_price_history",
                 headers={**headers, "Prefer": "resolution=merge-duplicates"},
                 json=[{"watchlist_id": item["id"], "price_date": today, "price": safe_num(price)}],
             )
+            history_resp.raise_for_status()
 
             # 2. Update the summary row
-            requests.patch(
+            update_resp = requests.patch(
                 f"{base_url}/rest/v1/watchlist_items",
                 headers=headers,
                 params={"id": f"eq.{item['id']}"},
@@ -138,9 +158,11 @@ def main():
                     "pct_change": safe_num(round(pct_change, 2)),
                     "peak_favorable_pct": safe_num(round(peak_favorable, 2)),
                     "computed_status": status,
+                    **({"computed_status": exit_status, "status": "closed"} if exit_status else {}),
                 },
             )
-            print(f"  {ticker}: {price} ({pct_change:+.2f}%) -> {status}")
+            update_resp.raise_for_status()
+            print(f"  {ticker}: {price} ({pct_change:+.2f}%) -> {exit_status or status}")
 
         except Exception as e:
             print(f"  {ticker}: FAILED - {type(e).__name__}: {e}")

@@ -27,7 +27,7 @@
     font-family:'Inter',system-ui,sans-serif; height:100%; overscroll-behavior-y:none;}
   .mono{font-family:'JetBrains Mono',monospace;}
 
-  #app{max-width:520px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
+  #app{max-width:1120px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
 
   /* ---- Auth screen ---- */
   #auth{display:flex; flex-direction:column; justify-content:center; align-items:center;
@@ -161,6 +161,22 @@
   #add-form .submit-row button{flex:1; padding:13px; border-radius:9px; font-size:14px; font-weight:700; border:none;}
   #cancel-add{background:var(--panel-raised); color:var(--dim);}
   #save-add{background:var(--gold); color:#0A0C10;}
+  #overview{padding:18px 16px 8px; display:none;}
+  .dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px;}
+  .stat-card{background:var(--panel);border:1px solid var(--hairline);border-radius:12px;padding:14px;min-width:0;}
+  .stat-label{color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;}
+  .stat-value{font:700 22px 'JetBrains Mono',monospace;margin-top:8px;overflow:hidden;text-overflow:ellipsis;}
+  .stat-sub{color:var(--dim);font-size:11px;margin-top:5px;}
+  .dash-section{background:var(--panel);border:1px solid var(--hairline);border-radius:12px;padding:14px;margin-bottom:12px;}
+  .dash-section h3{margin:0 0 12px;font-size:14px;}
+  .page-row,.leader-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--hairline);font-size:13px;}
+  .page-row:first-of-type,.leader-row:first-of-type{border-top:0;}
+  .page-actions{display:flex;gap:6px;}
+  .page-actions button,#add-page{background:var(--panel-raised);border:1px solid var(--hairline);color:var(--dim);padding:6px 9px;border-radius:7px;font-size:11px;}
+  #add-page{color:var(--gold);border-color:var(--gold);}
+  .positive{color:var(--gain)} .negative{color:var(--loss)}
+  .wl-extra{font:11px 'JetBrains Mono',monospace;color:var(--dim);margin-top:7px;display:flex;gap:14px;flex-wrap:wrap;}
+  @media(max-width:700px){.dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.stat-value{font-size:19px} header{padding-left:12px;padding-right:12px} #overview{padding-left:12px;padding-right:12px}}
 </style>
 </head>
 <body>
@@ -183,6 +199,7 @@
         <input type="date" id="datepick" class="mono">
       </div>
       <div id="view-switch">
+        <button id="view-dashboard">OVERVIEW</button>
         <button id="view-scans" class="active">SCANS</button>
         <button id="view-watchlist">WATCHLIST</button>
       </div>
@@ -192,7 +209,9 @@
         <button id="wl-status-archived">ARCHIVED</button>
       </div>
       <div id="wl-tabs" style="display:none;"></div>
+      <div id="page-controls" style="display:none;justify-content:flex-end;margin-bottom:10px;"><button id="add-page">＋ New page</button></div>
     </header>
+    <div id="overview"></div>
     <div id="list"></div>
     <div id="watchlist-list" style="display:none; padding:14px 16px 90px 16px; overflow-y:auto; flex:1;"></div>
     <button id="refresh">⟳</button>
@@ -214,6 +233,10 @@
           <label>Target (optional)</label>
           <input id="wl-target" type="number" step="0.05" placeholder="3150">
         </div>
+      </div>
+      <div class="form-row">
+        <div><label>Stop-loss (optional)</label><input id="wl-stop" type="number" step="0.05" placeholder="2850"></div>
+        <div><label>Page</label><input id="wl-page" type="text" placeholder="e.g. Momentum"></div>
       </div>
       <label>Direction</label>
       <div class="dir-toggle">
@@ -374,7 +397,7 @@ function renderList(rows){
         trackBtn.disabled = true; trackBtn.textContent = "...";
         const { error: insErr } = await sb.from("watchlist_items").insert({
           ticker: row.ticker, entry_price: row.entry, direction: "bullish",
-          reason: `Auto-tracked from ${row.strategy} scan (${row.scan_date})`,
+          reason: `Auto-tracked from ${row.strategy} scan (${row.scan_date})`, page_name: row.strategy,
           source_strategy: row.strategy, source_scan_id: row.id,
           latest_price: row.entry, latest_price_date: row.scan_date,
           pct_change: 0, peak_favorable_pct: 0, computed_status: "Flat"
@@ -404,24 +427,63 @@ let currentView = "scans";
 
 function setView(view){
   currentView = view;
+  const dashboard = view === "dashboard";
   $("view-scans").classList.toggle("active", view==="scans");
   $("view-watchlist").classList.toggle("active", view==="watchlist");
+  $("view-dashboard").classList.toggle("active", dashboard);
   $("tabs").style.display = view==="scans" ? "flex" : "none";
   $("datepick").style.display = view==="scans" ? "block" : "none";
   $("list").style.display = view==="scans" ? "block" : "none";
   $("watchlist-list").style.display = view==="watchlist" ? "block" : "none";
   $("wl-status-switch").style.display = view==="watchlist" ? "flex" : "none";
   $("wl-tabs").style.display = view==="watchlist" ? "flex" : "none";
+  $("page-controls").style.display = view==="watchlist" ? "flex" : "none";
+  $("overview").style.display = dashboard ? "block" : "none";
   $("fab-add").style.display = view==="watchlist" ? "block" : "none";
-  if (view==="watchlist") loadWatchlist(); else loadStrategies();
+  $("refresh").style.display = dashboard ? "none" : "block";
+  if (view==="watchlist") loadWatchlist(); else if (dashboard) loadDashboard(); else loadStrategies();
 }
+$ ("view-dashboard").onclick = () => setView("dashboard");
 $("view-scans").onclick = () => setView("scans");
 $("view-watchlist").onclick = () => setView("watchlist");
+$("add-page").onclick = async () => {
+  const name = prompt("Name your new stock page:");
+  if (!name || !name.trim()) return;
+  const cleaned = name.trim();
+  if (pageNames.includes(cleaned)) { alert("That page already exists."); return; }
+  const { error } = await sb.from("watchlist_pages").insert({ name:cleaned });
+  if (error) { alert("Couldn't create page: " + error.message); return; }
+  wlFilter = cleaned; loadWatchlist();
+};
+async function renamePage(oldName){
+  const next = prompt("Rename page:", oldName);
+  if (!next || !next.trim() || next.trim() === oldName) return;
+  const name = next.trim();
+  if (pageNames.includes(name)) { alert("That page already exists."); return; }
+  const page = pageRows.find(p=>p.name===oldName);
+  const { error } = await sb.from("watchlist_pages").update({name}).eq("id", page.id);
+  if (error) { alert("Couldn't rename page: " + error.message); return; }
+  const { error: moveError } = await sb.from("watchlist_items").update({page_name:name}).eq("page_name", oldName);
+  if (moveError) { alert("Page renamed, but stock reassignment failed: " + moveError.message); return; }
+  wlFilter = name; loadWatchlist();
+}
+async function deletePage(name){
+  if (name === "My Watchlist") { alert("The default page cannot be deleted."); return; }
+  if (!confirm(`Delete page “${name}”? Its stocks and price history will be kept under My Watchlist.`)) return;
+  const { error: moveError } = await sb.from("watchlist_items").update({page_name:"My Watchlist"}).eq("page_name", name);
+  if (moveError) { alert("Couldn't move stocks: " + moveError.message); return; }
+  const page = pageRows.find(p=>p.name===name);
+  const { error } = await sb.from("watchlist_pages").delete().eq("id", page.id);
+  if (error) { alert("Couldn't delete page: " + error.message); return; }
+  wlFilter = "All"; loadWatchlist();
+}
 
 // ---------- Watchlist: load + render ----------
 let wlCache = [];
 let wlFilter = "All";
 let wlStatus = "active";
+let pageNames = [];
+let pageRows = [];
 
 $("wl-status-active").onclick = () => { wlStatus="active"; $("wl-status-active").classList.add("active"); $("wl-status-archived").classList.remove("active"); loadWatchlist(); };
 $("wl-status-archived").onclick = () => { wlStatus="closed"; $("wl-status-archived").classList.add("active"); $("wl-status-active").classList.remove("active"); loadWatchlist(); };
@@ -429,18 +491,32 @@ $("wl-status-archived").onclick = () => { wlStatus="closed"; $("wl-status-archiv
 async function loadWatchlist(){
   const el = $("watchlist-list");
   const { data, error } = await sb.from("watchlist_items").select("*")
-    .eq("status", wlStatus).order("added_at", { ascending:false });
+    .order("added_at", { ascending:false });
   if (error){ console.error(error); el.innerHTML = `<div class="empty">Couldn't load watchlist.</div>`; return; }
-  wlCache = data;
-
-  const sources = ["All", ...new Set(data.map(r => r.source_strategy || "Manual"))];
+  wlCache = data || [];
+  const { data: pages, error: pageError } = await sb.from("watchlist_pages").select("*").order("name");
+  if (pageError) { console.error(pageError); el.innerHTML = `<div class="empty">Run the watchlist v2 schema update to enable custom pages.</div>`; return; }
+  pageRows = pages || [];
+  pageNames = [...new Set([...pageRows.map(p=>p.name), ...wlCache.map(r => r.page_name || r.source_strategy || "My Watchlist")])].sort();
+  if (!pageNames.length) pageNames = ["My Watchlist"];
+  const sources = ["All", ...pageNames];
   $("wl-tabs").innerHTML = sources.map(s => `
     <button class="tab ${s===wlFilter?'active':''}" data-s="${s}">${s}</button>`).join("");
   $("wl-tabs").querySelectorAll(".tab").forEach(btn => {
     btn.onclick = () => { wlFilter = btn.dataset.s; loadWatchlist(); };
   });
+  $("wl-tabs").querySelectorAll(".tab").forEach(btn => {
+    if (btn.dataset.s === "All") return;
+    const name = btn.dataset.s;
+    const controls = document.createElement("span");
+    controls.className = "page-actions";
+    controls.innerHTML = `<button data-page-rename="${encodeURIComponent(name)}">Rename</button><button data-page-delete="${encodeURIComponent(name)}">Delete</button>`;
+    btn.appendChild(controls);
+  });
+  $("wl-tabs").querySelectorAll("[data-page-rename]").forEach(b=>b.onclick=e=>{e.stopPropagation();renamePage(decodeURIComponent(b.dataset.pageRename));});
+  $("wl-tabs").querySelectorAll("[data-page-delete]").forEach(b=>b.onclick=e=>{e.stopPropagation();deletePage(decodeURIComponent(b.dataset.pageDelete));});
 
-  const rows = wlFilter==="All" ? data : data.filter(r => (r.source_strategy||"Manual")===wlFilter);
+  const rows = (wlFilter==="All" ? wlCache : wlCache.filter(r => (r.page_name || r.source_strategy || "My Watchlist")===wlFilter)).filter(r=>r.status===wlStatus);
 
   if (rows.length===0){
     const msg = wlStatus==="active"
@@ -482,6 +558,45 @@ async function loadWatchlist(){
   });
 
   rows.forEach(item => loadSparkline(item));
+}
+
+function watchlistStats(rows){
+  const returns = rows.map(r=>Number(r.pct_change)).filter(Number.isFinite);
+  const winners = rows.filter(r=>r.computed_status==="Target Hit").length;
+  const losers = rows.filter(r=>r.computed_status==="Stop Loss Hit").length;
+  const active = rows.filter(r=>r.status==="active").length;
+  const avg = returns.length ? returns.reduce((a,b)=>a+b,0)/returns.length : 0;
+  const gains = returns.filter(x=>x>0), losses = returns.filter(x=>x<0);
+  const avgGain = gains.length ? gains.reduce((a,b)=>a+b,0)/gains.length : 0;
+  const avgLoss = losses.length ? losses.reduce((a,b)=>a+b,0)/losses.length : 0;
+  const decided = winners + losers;
+  return {total:rows.length,winners,losers,active,avg,avgGain,avgLoss,win:decided ? winners/decided*100 : 0};
+}
+function summaryCards(s){
+  return `<div class="dash-grid">
+    <div class="stat-card"><div class="stat-label">Stocks tracked</div><div class="stat-value">${s.total}</div><div class="stat-sub">${s.active} active</div></div>
+    <div class="stat-card"><div class="stat-label">Target hits</div><div class="stat-value positive">${s.winners}</div><div class="stat-sub">${s.losers} stop-loss hits</div></div>
+    <div class="stat-card"><div class="stat-label">Win ratio</div><div class="stat-value">${s.win.toFixed(1)}%</div><div class="stat-sub">Among target/stop outcomes</div></div>
+    <div class="stat-card"><div class="stat-label">Average return</div><div class="stat-value ${s.avg>=0?'positive':'negative'}">${s.avg>=0?'+':''}${s.avg.toFixed(2)}%</div><div class="stat-sub">Gain ${s.avgGain.toFixed(2)}% · Loss ${s.avgLoss.toFixed(2)}%</div></div>
+  </div>`;
+}
+async function loadDashboard(){
+  const root=$("overview"); root.innerHTML=`<div class="empty">Loading performance…</div>`;
+  const {data:pages,error:pagesError}=await sb.from("watchlist_pages").select("name");
+  if(pagesError){root.innerHTML=`<div class="empty">Run schema_watchlist_v2.sql in Supabase to enable dashboards and pages.</div>`;return;}
+  pageRows=pages||[];
+  const {data:all,error}=await sb.from("watchlist_items").select("*");
+  if(error){root.innerHTML=`<div class="empty">Couldn't load dashboard.</div>`;return;}
+  const rows=all||[], activeRows=rows.filter(r=>r.status==="active"), overall=watchlistStats(activeRows);
+  const groups=[...new Set([...pageRows.map(p=>p.name),...rows.map(r=>r.page_name||r.source_strategy||"My Watchlist")])];
+  const stats=groups.map(name=>({name,...watchlistStats(activeRows.filter(r=>(r.page_name||r.source_strategy||"My Watchlist")==name))}));
+  const ranked=rows.filter(r=>Number.isFinite(Number(r.pct_change))).sort((a,b)=>Number(b.pct_change)-Number(a.pct_change));
+  const bestPage=[...stats].filter(s=>s.total).sort((a,b)=>b.avg-a.avg)[0];
+  const worstPage=[...stats].filter(s=>s.total).sort((a,b)=>a.avg-b.avg)[0];
+  root.innerHTML=summaryCards(overall)+`<div class="dash-grid"><div class="stat-card"><div class="stat-label">Best page</div><div class="stat-value">${bestPage?.name||'—'}</div><div class="stat-sub">${bestPage?`${bestPage.avg>=0?'+':''}${bestPage.avg.toFixed(2)}% average`:''}</div></div><div class="stat-card"><div class="stat-label">Worst page</div><div class="stat-value">${worstPage?.name||'—'}</div><div class="stat-sub">${worstPage?`${worstPage.avg>=0?'+':''}${worstPage.avg.toFixed(2)}% average`:''}</div></div></div>
+    <div class="dash-section"><h3>Page performance</h3>${stats.length?stats.map(s=>`<div class="page-row"><b>${s.name}</b><span>${s.total} stocks · ${s.winners} targets · ${s.losers} stops · ${s.win.toFixed(0)}% win <button data-open-page="${encodeURIComponent(s.name)}" style="margin-left:8px">Open</button></span><strong class="${s.avg>=0?'positive':'negative'}">${s.avg>=0?'+':''}${s.avg.toFixed(2)}%</strong></div>`).join(''):'No pages yet.'}</div>
+    <div class="dash-section"><h3>Best performing stocks</h3>${ranked.slice(0,5).map(r=>`<div class="leader-row"><b>${r.ticker}</b><span>${r.page_name||r.source_strategy||'My Watchlist'}</span><strong class="${Number(r.pct_change)>=0?'positive':'negative'}">${Number(r.pct_change)>=0?'+':''}${Number(r.pct_change).toFixed(2)}%</strong></div>`).join('')||'No return data yet.'}</div>`;
+  root.querySelectorAll("[data-open-page]").forEach(b=>b.onclick=()=>{wlFilter=decodeURIComponent(b.dataset.openPage);setView("watchlist");});
 }
 
 async function loadSparkline(item){
@@ -547,7 +662,11 @@ function renderWatchlistCard(item, status){
   const pct = item.pct_change;
   const pctStr = pct!=null ? `${pct>0?'+':''}${pct.toFixed(2)}%` : "—";
   const cardStatus = item.computed_status || "Flat";
-  const source = item.source_strategy || "Manual";
+  const source = item.page_name || item.source_strategy || "My Watchlist";
+  const daysTracked = Math.max(0, Math.floor((Date.now() - new Date(item.added_at).getTime()) / 86400000));
+  const favorablePeak = Number(item.peak_favorable_pct || 0);
+  const pageItems = wlCache.filter(r=>(r.page_name||r.source_strategy||"My Watchlist")===source);
+  const pageRank = pageItems.filter(r=>Number.isFinite(Number(r.pct_change))).sort((a,b)=>Number(b.pct_change)-Number(a.pct_change));
   const actionBtn = status==="active"
     ? `<button class="wl-close" data-id="${item.id}">Archive</button>`
     : `<button class="wl-restore" data-id="${item.id}">Restore</button>`;
@@ -562,7 +681,10 @@ function renderWatchlistCard(item, status){
         <span>NOW <b>${item.latest_price ?? '—'}</b></span>
         <span>${pctStr}</span>
       </div>
+      <div class="wl-extra"><span>SYMBOL ${item.ticker}</span><span>PAGE ${source}</span><span>LAST CLOSE ${item.latest_price_date || '—'}</span></div>
       ${item.target ? `<div class="wl-meta"><span>TARGET <b>${item.target}</b></span></div>` : ""}
+      <div class="wl-extra"><span>STOP ${item.stop_loss ?? '—'}</span><span>BEST ${favorablePeak.toFixed(2)}%</span><span>${daysTracked} DAYS</span><span>STATUS ${cardStatus}</span></div>
+      <div class="wl-extra"><span>PAGE TOTAL ${pageItems.length}</span><span>PAGE TARGETS ${pageItems.filter(r=>r.computed_status==='Target Hit').length}</span><span>PAGE STOPS ${pageItems.filter(r=>r.computed_status==='Stop Loss Hit').length}</span><span>BEST ${pageRank[0]?.ticker||'—'}</span><span>WORST ${pageRank.at(-1)?.ticker||'—'}</span></div>
       ${item.reason ? `<div class="wl-reason">${item.reason}</div>` : ""}
       <div class="spark-holder" id="spark-${item.id}"><div class="spark-empty">Loading chart...</div></div>
       <div class="wl-actions">
@@ -579,7 +701,7 @@ let editingId = null;
 
 function resetForm(){
   editingId = null;
-  $("wl-ticker").value=""; $("wl-entry").value=""; $("wl-target").value=""; $("wl-reason").value="";
+  $("wl-ticker").value=""; $("wl-entry").value=""; $("wl-target").value=""; $("wl-stop").value=""; $("wl-reason").value="";
   $("wl-ticker").disabled = false;
   $("fetch-status").textContent = ""; $("fetch-status").className = "fetch-status";
   selectedDir = "bullish";
@@ -611,9 +733,11 @@ function openEditForm(id){
   if (!item) return;
   editingId = id;
   $("wl-ticker").value = item.ticker;
+  $("wl-page").value = item.page_name || item.source_strategy || "My Watchlist";
   $("wl-ticker").disabled = true; // ticker isn't editable once created, avoids orphaning price history
   $("wl-entry").value = item.entry_price;
   $("wl-target").value = item.target ?? "";
+  $("wl-stop").value = item.stop_loss ?? "";
   $("wl-reason").value = item.reason ?? "";
   selectedDir = item.direction;
   $("dir-bullish").classList.toggle("selected", selectedDir==="bullish");
@@ -632,7 +756,9 @@ $("save-add").onclick = async () => {
   const ticker = $("wl-ticker").value.trim().toUpperCase();
   const entry = parseFloat($("wl-entry").value);
   const target = $("wl-target").value ? parseFloat($("wl-target").value) : null;
+  const stop = $("wl-stop").value ? parseFloat($("wl-stop").value) : null;
   const reason = $("wl-reason").value.trim();
+  const pageName = $("wl-page").value.trim() || "My Watchlist";
   if (!ticker || !entry){ alert("Ticker and entry price are required."); return; }
 
   let error;
@@ -643,12 +769,12 @@ $("save-add").onclick = async () => {
     const sign = selectedDir === "bullish" ? 1 : -1;
     const pctChange = (latest - entry) / entry * 100;
     ({ error } = await sb.from("watchlist_items").update({
-      entry_price: entry, direction: selectedDir, target, reason,
+      entry_price: entry, direction: selectedDir, target, stop_loss: stop, page_name: pageName, reason,
       pct_change: Math.round(pctChange * 100) / 100,
     }).eq("id", editingId));
   } else {
     ({ error } = await sb.from("watchlist_items").insert({
-      ticker, entry_price: entry, direction: selectedDir, target, reason,
+      ticker, entry_price: entry, direction: selectedDir, target, stop_loss: stop, page_name: pageName, reason,
       latest_price: entry, latest_price_date: new Date().toISOString().slice(0,10),
       pct_change: 0, peak_favorable_pct: 0, computed_status: "Flat"
     }));
